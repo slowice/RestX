@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { nativeImage } from 'electron'
-import type { AttachmentInput, DefectAttachment, DefectInput, DefectRecord } from '../shared/contracts'
+import type { AttachmentInput, DefectAttachment, DefectDts, DefectInput, DefectRecord } from '../shared/contracts'
 import { MAX_ANALYSIS_BYTES, MAX_IMAGE_BYTES, MAX_SCREENSHOTS } from '../shared/contracts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -46,9 +46,23 @@ function assertInput(value: unknown): asserts value is DefectInput {
   }
   if (!(input.phenomenon as string).trim()) throw new Error('请填写问题现象。')
   validateDtsUrl(input.dtsUrl as string)
+  if (input.type !== undefined && (typeof input.type !== 'string' || input.type.length > MAX_TEXT)) throw new Error('类型格式无效或超过 20000 字。')
+  if (input.dtsEntries !== undefined) {
+    if (!Array.isArray(input.dtsEntries)) throw new Error('DTS 列表格式无效。')
+    for (const entry of input.dtsEntries) {
+      if (!entry || typeof entry !== 'object' || typeof entry.number !== 'string' || typeof entry.url !== 'string' || entry.number.length > MAX_TEXT || entry.url.length > MAX_TEXT) throw new Error('DTS 文本格式无效或超过 20000 字。')
+      validateDtsUrl(entry.url.trim())
+    }
+  }
   if (!Array.isArray(input.screenshots) || input.screenshots.length > MAX_SCREENSHOTS) throw new Error('每条记录最多添加 20 张截图。')
   for (const item of input.screenshots) assertAttachment(item, true)
   if (input.analysis !== null) assertAttachment(input.analysis, false)
+}
+
+function normalizeDts(input: DefectInput): DefectDts[] {
+  return (input.dtsEntries ?? [{ number: input.dtsNumber, url: input.dtsUrl }])
+    .map((entry) => ({ number: entry.number, url: entry.url.trim() }))
+    .filter((entry) => entry.number || entry.url)
 }
 
 function cell(text: string): string {
@@ -91,6 +105,8 @@ export class DefectStore {
           if (!('id' in asset)) throw new Error()
         }
         const saved = record as unknown as DefectRecord
+        saved.type ??= ''
+        saved.dtsEntries = normalizeDts(record)
         if (!Number.isFinite(Date.parse(saved.createdAt)) || !Number.isFinite(Date.parse(saved.updatedAt))) throw new Error()
       }
       return data.records as DefectRecord[]
@@ -164,9 +180,11 @@ export class DefectStore {
         const screenshots: DefectAttachment[] = []
         for (const item of input.screenshots) screenshots.push(await importAsset(item, true))
         const now = new Date().toISOString()
+        const dtsEntries = normalizeDts(input)
         record = {
           id: previous?.id ?? randomUUID(), phenomenon: input.phenomenon.trim(), characteristics: input.characteristics,
-          dtsNumber: input.dtsNumber, dtsUrl: input.dtsUrl, screenshots,
+          type: input.type ?? '', dtsEntries,
+          dtsNumber: dtsEntries[0]?.number ?? '', dtsUrl: dtsEntries[0]?.url ?? '', screenshots,
           analysis: input.analysis ? await importAsset(input.analysis, false) : null,
           createdAt: previous?.createdAt ?? now, updatedAt: now
         }
@@ -207,6 +225,16 @@ export class DefectStore {
     return `data:image/png;base64,${bytes.toString('base64')}`
   }
 
+  async dtsUrl(id: unknown, index: unknown = 0): Promise<string> {
+    if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) throw new Error('DTS 序号无效。')
+    const record = await this.find(id)
+    const entry = record.dtsEntries[index]
+    if (!entry) throw new Error('DTS 不存在。')
+    if (!entry.url) throw new Error('尚未添加 DTS 链接。')
+    validateDtsUrl(entry.url)
+    return entry.url
+  }
+
   async analysisPath(id: unknown): Promise<string> {
     const record = await this.find(id)
     if (!record.analysis) throw new Error('尚未添加分析文件。')
@@ -226,7 +254,7 @@ export class DefectStore {
       const lines = [
         '# 缺陷列表', '', `共 ${rows.length} 条记录`, '',
         '> 请将本文件与 attachments 文件夹一起保留。若 IDEA 显示破图，请通过 File → Open 打开整个导出文件夹，再预览本文件。', '',
-        '| 问题现象 | 问题特征 | 截图 | DTS 单 | 分析结果 |', '| --- | --- | --- | --- | --- |'
+        '| 问题现象 | 类型 | 问题特征 | 截图 | DTS 单 | 分析结果 |', '| --- | --- | --- | --- | --- | --- |'
       ]
       try {
         for (const row of rows) {
@@ -241,8 +269,8 @@ export class DefectStore {
             await copyFile(this.assetPath(row.analysis.id, '.md'), path.join(assets, `${row.analysis.id}.md`))
             analysis = `[${cell(row.analysis.name)}](attachments/${row.analysis.id}.md)`
           }
-          const dts = row.dtsUrl ? `[${cell(row.dtsNumber || row.dtsUrl)}](<${row.dtsUrl.replace(/[\s<>|\\]/g, (character) => encodeURIComponent(character))}>)` : cell(row.dtsNumber) || '—'
-          lines.push(`| ${cell(row.phenomenon)} | ${cell(row.characteristics)} | ${images.join(' ')} | ${dts} | ${analysis} |`)
+          const dts = row.dtsEntries.map((entry) => entry.url ? `[${cell(entry.number || entry.url)}](<${entry.url.replace(/[\s<>|\\]/g, (character) => encodeURIComponent(character))}>)` : cell(entry.number)).join('<br>') || '—'
+          lines.push(`| ${cell(row.phenomenon)} | ${cell(row.type)} | ${cell(row.characteristics)} | ${images.join(' ')} | ${dts} | ${analysis} |`)
         }
         await writeFile(path.join(directory, 'defects.md'), `${lines.join('\n')}\n`, { flag: 'wx' })
         return directory

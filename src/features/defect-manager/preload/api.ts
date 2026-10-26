@@ -12,7 +12,7 @@ export const defectManagerPreloadFeature = definePreloadFeature({
       remove: (id) => invoke(channels.remove, id),
       image: (recordId, assetId, full) => invoke(channels.image, recordId, assetId, full),
       openAnalysis: (id) => invoke(channels.openAnalysis, id),
-      openDts: (id) => invoke(channels.openDts, id),
+      openDts: (id, index) => invoke(channels.openDts, id, index),
       exportMarkdown: (ids) => invoke(channels.exportMarkdown, ids)
     } }
   }

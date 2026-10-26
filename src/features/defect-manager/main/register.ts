@@ -3,7 +3,7 @@ import path from 'node:path'
 import { defineMainFeature } from '../../../platform/main/define-feature'
 import { getRestxStorageLayout } from '../../../platform/main/storage'
 import { defectChannels as channels } from '../shared/channels'
-import { assertId, DefectStore, validateDtsUrl } from './defect-store'
+import { assertId, DefectStore } from './defect-store'
 
 const store = new DefectStore(path.join(getRestxStorageLayout().root, 'defects'))
 
@@ -19,11 +19,8 @@ export const defectManagerMainFeature = defineMainFeature({
       const result = await shell.openPath(await store.analysisPath(id))
       if (result) throw new Error('无法打开分析文件，请为 .md 文件配置默认打开程序。')
     })
-    ipc.handle(channels.openDts, async (_event, id: unknown) => {
-      const record = await store.find(id)
-      validateDtsUrl(record.dtsUrl)
-      if (!record.dtsUrl) throw new Error('尚未添加 DTS 链接。')
-      await shell.openExternal(record.dtsUrl)
+    ipc.handle(channels.openDts, async (_event, id: unknown, index: unknown = 0) => {
+      await shell.openExternal(await store.dtsUrl(id, index))
     })
     ipc.handle(channels.exportMarkdown, async (_event, ids: unknown) => {
       if (!Array.isArray(ids) || !ids.length || ids.length > 5000) throw new Error('请选择要导出的记录。')

@@ -7,14 +7,15 @@
 .defect-search input { min-width: 0; width: 100%; height: 38px; border: 0; outline: 0; background: transparent; }
 .defect-search:focus-within { border-color: var(--accent); }
 .defect-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-.defect-table { border-collapse: collapse; width: 100%; min-width: 850px; table-layout: fixed; font-size: 12px; }
+.defect-table { border-collapse: collapse; width: 100%; min-width: 980px; table-layout: fixed; font-size: 12px; }
 .defect-table th { padding: 13px 16px; background: #f7f8f8; color: #666; text-align: left; font-weight: 600; border-bottom: 1px solid var(--line); }
-.defect-table th:nth-child(1) { width: 24%; }
-.defect-table th:nth-child(2) { width: 23%; }
-.defect-table th:nth-child(3) { width: 18%; }
-.defect-table th:nth-child(4) { width: 140px; }
-.defect-table th:nth-child(5) { width: 16%; }
-.defect-table th:nth-child(6) { width: 88px; }
+.defect-table th:nth-child(1) { width: 22%; }
+.defect-table th:nth-child(2) { width: 100px; }
+.defect-table th:nth-child(3) { width: 21%; }
+.defect-table th:nth-child(4) { width: 16%; }
+.defect-table th:nth-child(5) { width: 140px; }
+.defect-table th:nth-child(6) { width: 16%; }
+.defect-table th:nth-child(7) { width: 88px; }
 .defect-table td { padding: 18px 16px; border-bottom: 1px solid #ededed; vertical-align: top; line-height: 1.65; }
 .defect-table tr:last-child td { border-bottom: 0; }
 .defect-table tbody tr:hover { background: #fcfdfc; }
@@ -55,7 +56,9 @@
 .defect-dialog textarea { resize: vertical; min-height: 70px; }
 .defect-dialog :focus-visible, .defect-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .defect-required { color: #c64040; }
-.defect-dts-fields { display: grid; grid-template-columns: 170px 1fr; gap: 14px; }
+.defect-dts-editor, .defect-dts-list { display: flex; flex-direction: column; gap: 10px; }
+.defect-dts-fields { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr) 28px; gap: 10px; align-items: end; }
+.defect-dts-fields > .icon-button { margin-bottom: 6px; }
 .defect-upload { padding: 14px; border: 1px dashed #ced9d5; border-radius: 8px; background: #fafcfb; }
 .defect-upload-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; }
 .defect-upload small { margin-left: 8px; font-weight: 400; color: var(--muted); }
