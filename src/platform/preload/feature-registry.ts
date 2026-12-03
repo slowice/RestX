@@ -1,3 +1,4 @@
+import { cmdWorkbenchPreloadFeature } from '../../features/cmd-workbench/preload/api'
 import { defectManagerPreloadFeature } from '../../features/defect-manager/preload/api'
 import { aiInspectorPreloadFeature } from '../../features/ai-inspector/preload/api'
 import { codeReviewPreloadFeature } from '../../features/code-review/preload/api'
@@ -8,7 +9,7 @@ import { homePreloadFeature } from '../../features/home/preload/api'
 import { validateFeatureDefinitions, validateUniqueChannels } from '../shared/feature-validation'
 import type { PreloadFeature, PreloadInvoke } from './define-feature'
 
-const registeredFeatures = [defectManagerPreloadFeature, homePreloadFeature, aiInspectorPreloadFeature, codeReviewPreloadFeature, knowledgeMapPreloadFeature, mailTemplatePreloadFeature, frequentSkillsPreloadFeature] satisfies readonly PreloadFeature[]
+const registeredFeatures = [cmdWorkbenchPreloadFeature, defectManagerPreloadFeature, homePreloadFeature, aiInspectorPreloadFeature, codeReviewPreloadFeature, knowledgeMapPreloadFeature, mailTemplatePreloadFeature, frequentSkillsPreloadFeature] satisfies readonly PreloadFeature[]
 
 export const preloadFeatures = validateFeatureDefinitions(registeredFeatures)
 

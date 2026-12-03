@@ -1,3 +1,4 @@
+import { cmdWorkbenchMainFeature } from '../../features/cmd-workbench/main/register'
 import { defectManagerMainFeature } from '../../features/defect-manager/main/register'
 import { aiInspectorMainFeature } from '../../features/ai-inspector/main/register'
 import { codeReviewMainFeature } from '../../features/code-review/main/register'
@@ -9,7 +10,7 @@ import { validateFeatureDefinitions, validateUniqueChannels } from '../shared/fe
 import type { MainFeature } from './define-feature'
 import type { IpcHandlerRegistry } from './ipc'
 
-const registeredFeatures = [defectManagerMainFeature, homeMainFeature, aiInspectorMainFeature, codeReviewMainFeature, knowledgeMapMainFeature, mailTemplateMainFeature, frequentSkillsMainFeature] satisfies readonly MainFeature[]
+const registeredFeatures = [cmdWorkbenchMainFeature, defectManagerMainFeature, homeMainFeature, aiInspectorMainFeature, codeReviewMainFeature, knowledgeMapMainFeature, mailTemplateMainFeature, frequentSkillsMainFeature] satisfies readonly MainFeature[]
 
 export const mainFeatures = validateFeatureDefinitions(registeredFeatures)
 

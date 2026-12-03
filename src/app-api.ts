@@ -1,3 +1,4 @@
+import type { CmdWorkbenchApi } from './features/cmd-workbench/shared/api'
 import type { DefectManagerApi } from './features/defect-manager/shared/api'
 import type { AiInspectorApi } from './features/ai-inspector/shared/api'
 import type { CodeReviewApi } from './features/code-review/shared/api'
@@ -7,4 +8,4 @@ import type { FrequentSkillsApi } from './features/frequent-skills/shared/api'
 import type { HomeApi } from './features/home/shared/api'
 import type { PlatformApi } from './platform/shared/platform-api'
 
-export type RestXApi = DefectManagerApi & PlatformApi & HomeApi & AiInspectorApi & CodeReviewApi & KnowledgeMapApi & MailTemplateApi & FrequentSkillsApi
+export type RestXApi = CmdWorkbenchApi & DefectManagerApi & PlatformApi & HomeApi & AiInspectorApi & CodeReviewApi & KnowledgeMapApi & MailTemplateApi & FrequentSkillsApi

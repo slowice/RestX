@@ -1,0 +1,22 @@
+.cmd-workbench { color: var(--text); padding-bottom: 32px; }
+.cmd-workbench input { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
+.cmd-workbench button:disabled { opacity: .55; cursor: default; }
+.cmd-launch, .cmd-tree { padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.cmd-launch label, .cmd-identity strong { display: block; font-size: 14px; font-weight: 600; }
+.cmd-controls, .cmd-row, .cmd-heading, .cmd-identity strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmd-controls { margin-top: 10px; }
+.cmd-controls input { flex: 1 1 210px; }
+.cmd-heading { justify-content: space-between; margin-top: 24px; }
+.cmd-heading h2 { margin: 0; font-size: 18px; }
+.cmd-path { color: var(--muted); overflow-wrap: anywhere; font-size: 12px; margin: 5px 0 12px; }
+.cmd-tree { margin-top: 8px; }
+.cmd-identity { flex: 1 1 190px; overflow-wrap: anywhere; }
+.cmd-identity .cmd-path { margin-bottom: 0; }
+.cmd-row input { width: 116px; }
+.cmd-workbench [role=alert] { color: var(--danger); }
+.cmd-changes { border-top: 1px solid var(--line); margin-top: 16px; }
+.cmd-changes h3 { font-size: 13px; margin: 16px 0 8px; overflow-wrap: anywhere; }
+.cmd-file { display: flex; align-items: baseline; gap: 10px; text-align: left; overflow-wrap: anywhere; width: 100%; cursor: pointer; padding: 6px 8px; color: var(--text); border: 0; border-radius: 5px; background: transparent; }
+.cmd-file code { color: var(--accent-2); }
+.cmd-file:hover, .cmd-file[aria-pressed=true], .cmd-changes pre { background: var(--panel-2); }
+.cmd-changes pre { max-height: 380px; overflow: auto; padding: 12px; font: 12px/1.5 Consolas, monospace; }
