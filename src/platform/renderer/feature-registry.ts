@@ -1,3 +1,4 @@
+import { atomicCapabilitiesFeature } from '../../features/atomic-capabilities/renderer/feature'
 import { cmdWorkbenchFeature } from '../../features/cmd-workbench/renderer/feature'
 import { defectManagerFeature } from '../../features/defect-manager/renderer/feature'
 import { aiInspectorFeature } from '../../features/ai-inspector/renderer/feature'
@@ -11,7 +12,7 @@ import { frequentSkillsFeature } from '../../features/frequent-skills/renderer/f
 import { validateFeatureDefinitions } from '../shared/feature-validation'
 import type { RendererFeature } from './define-feature'
 
-const registeredFeatures = [cmdWorkbenchFeature, defectManagerFeature, homeFeature, aiInspectorFeature, knowledgeMapFeature, frequentSkillsFeature, codeReviewFeature, mailTemplateFeature, labFeature, settingsFeature] satisfies readonly RendererFeature[]
+const registeredFeatures = [cmdWorkbenchFeature, defectManagerFeature, homeFeature, aiInspectorFeature, knowledgeMapFeature, frequentSkillsFeature, atomicCapabilitiesFeature, codeReviewFeature, mailTemplateFeature, labFeature, settingsFeature] satisfies readonly RendererFeature[]
 
 export type RendererFeatureRegistry = {
   features: RendererFeature[]

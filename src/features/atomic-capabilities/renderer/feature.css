@@ -1,0 +1,41 @@
+.atomic-page { font-size: 13px; overflow-wrap: anywhere; }
+.atomic-page h2 { margin: 0 0 10px; font-size: 18px; }
+.atomic-page h3 { font-size: 13px; margin: 22px 0 10px; }
+.atomic-page p { color: var(--muted); line-height: 1.75; margin: 8px 0 14px; }
+.atomic-page code, .atomic-page pre, .atomic-page textarea { font: 12px/1.7 Consolas, monospace; }
+.atomic-search { display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: var(--muted); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; }
+.atomic-search:focus-within { border-color: var(--accent); }
+.atomic-search input { flex: 1; min-width: 0; border: none; outline: none; }
+.atomic-empty, .atomic-detail { border: 1px solid var(--line); padding: 24px; border-radius: 14px; }
+.atomic-empty { text-align: center; padding: 64px 24px; }
+.atomic-empty svg { color: var(--accent); margin-bottom: 16px; }
+.atomic-empty summary { color: var(--accent-2); cursor: pointer; font-weight: 600; }
+.atomic-empty ol { text-align: left; margin: 16px auto 0; max-width: 560px; background: var(--panel-2); border-radius: 10px; padding: 16px 18px 16px 36px; line-height: 2; }
+.atomic-layout { display: grid; grid-template-columns: minmax(180px, 28%) minmax(0, 1fr); gap: 18px; align-items: start; }
+.atomic-list { display: grid; gap: 6px; max-height: 65vh; overflow: auto; }
+.atomic-list button { text-align: left; cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: white; padding: 12px; }
+.atomic-list button:hover { background: var(--panel-2); }
+.atomic-list button[aria-pressed=true] { border-color: #bfe8dc; background: #e8f7f2; }
+.atomic-list code { display: block; color: var(--muted); margin-top: 4px; }
+.atomic-detail .pill, .atomic-detail button { margin-right: 8px; }
+.atomic-detail textarea, .atomic-detail pre { display: block; width: 100%; padding: 12px; border-radius: 8px; margin: 0 0 12px; }
+.atomic-detail textarea { min-height: 120px; resize: vertical; border: 1px solid var(--line); outline-color: var(--accent); }
+.atomic-detail pre { background: var(--panel-2); white-space: pre-wrap; }
+.atomic-detail [role=alert] { color: var(--danger); }
+@media (max-width: 980px) {
+  .atomic-layout { grid-template-columns: minmax(0, 1fr); }
+  .atomic-list { max-height: 160px; }
+}
+.atomic-field { display: grid; gap: 8px; margin: 18px 0 12px; font-weight: 600; min-width: 0; }
+.atomic-field input, .atomic-field select { min-width: 0; width: 100%; font-weight: 400; padding: 0 10px; height: 38px; background: white; border: 1px solid var(--line); border-radius: 8px; outline-color: var(--accent); }
+.atomic-detail .atomic-diff { max-height: 420px; overflow: auto; white-space: pre; }
+.atomic-detail [role=status] pre { max-height: 480px; overflow: auto; }
+.atomic-resources { margin: 22px 0 16px; padding: 12px 16px 16px; min-width: 0; border: 1px solid #cbe6de; border-radius: 10px; background: #f7fcfa; }
+.atomic-resources legend { padding: 0 6px; color: #087d62; font-weight: 600; }
+.atomic-resources legend svg { vertical-align: middle; margin-right: 6px; }
+.atomic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.atomic-grid .atomic-field { margin: 12px 0 0; }
+.atomic-grid .atomic-field:only-child, .atomic-grid [data-resource="repository"] { grid-column: 1 / -1; }
+.atomic-resources output { font-weight: 400; line-height: 1.6; font-family: Consolas, monospace; }
+.atomic-resources p { font-size: 12px; margin-bottom: 0; }
+.atomic-resources input { text-overflow: ellipsis; }
