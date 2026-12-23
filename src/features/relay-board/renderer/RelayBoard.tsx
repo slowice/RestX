@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, Copy, ExternalLink, FileText, RefreshCw, Search } from 'lucide-react'
+import { PageHeader } from '../../../platform/renderer/components/PageHeader'
+import type { BoardItem, Message, Requirement, Snapshot } from '../shared/api'
+import './board.css'
+
+const filters = ['全部', '待人工', '蓝区', '黄区', '待检视', '待合入', '已完成', '无需合入', '待确认']
+const matchesFilter = (item: BoardItem, filter: string) =>
+  filter === '全部' || item.stage === filter || item.owner === filter
+const mrLabels = { merged: '已合入', closed: '已关闭 · 未合入', open: '待合入', unknown: '未核实' }
+
+function currentStep(item: BoardItem) {
+  if (item.owner === '待人工') return item.action || item.step
+  if (item.stage === '已完成') return '正式 MR 已全部合入'
+  if (item.stage === '待合入') {
+    if (item.mrs.some(m => m.state === 'closed')) return '存在已关闭但未合入的 MR'
+    if (item.mrs.some(m => m.state === 'unknown')) return 'MR 状态待核实'
+    return item.pending ? '还有正式 MR 待登记' : '等待正式 MR 合入'
+  }
+  return item.step || item.action || '步骤未记录'
+}
+
+function Status({ item }: { item: BoardItem }) {
+  return <span className="rb-status">
+    {item.owner !== '无' && <Badge owner={item.owner}/>}
+    {item.stage !== '协作中' && <Badge owner={item.stage}/>}
+  </span>
+}
+
+function MergeRequests({ item }: { item: BoardItem }) {
+  const [error, setError] = useState(false)
+  if (!item.mrs.length) return item.stage === '待检视' ? <p>尚未登记正式 MR</p> : null
+  return <>
+    <div className="rb-label">正式 MR · 已合入 {item.mrs.filter(m => m.state === 'merged').length} / {item.mrs.length}</div>
+    {item.mrs.map(m => <div className="rb-file" key={m.url}>
+      <div>
+        <button className="rb-mr" title={m.url} onClick={() => {
+          setError(false)
+          window.restx.relayBoard.openMr(m.url).catch(() => setError(true))
+        }}>{m.url.replace('https://gitcode.com/', '').replace('/merge_requests/', ' !')} <ExternalLink size={13}/></button>
+        <small>{mrLabels[m.state]}　{m.checkedAt && new Date(m.mergedAt || m.checkedAt).toLocaleString('zh-CN')}
+          {m.state !== 'merged' && m.checkedAt && ' 核对'}</small>
+      </div>
+      <CopyButton value={m.url}/>
+    </div>)}
+    {item.pending && <p>还有必需的 MR 待登记。</p>}
+    {error && <p role="alert">打开失败，请复制地址到浏览器查看。</p>}
+  </>
+}
+const rounds = (item: Requirement) => [...new Set(item.messages.map(m => m.round))]
+const field = (message: Message, key: string) =>
+  message.body.split('\n').find(line => line.startsWith(key + '：'))?.slice(key.length + 1).trim() || ''
+
+function Badge({ owner }: { owner: string }) {
+  return <span className="rb-badge" data-owner={owner}>{owner}</span>
+}
+
+function CopyButton({ value }: { value: string }) {
+  const [status, setStatus] = useState('')
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value)
+      setStatus('已复制')
+    } catch { setStatus('复制失败') }
+    setTimeout(() => setStatus(''), 1600)
+  }
+  return <button className="rb-copy" onClick={copy} title={value}>
+    {status === '已复制' ? <Check size={13}/> : <Copy size={13}/>}{status || '复制地址'}
+  </button>
+}
+
+function MessageBody({ message }: { message: Message }) {
+  const action = message.body.split('\n').filter(line => !/^(仓库|分支|文档|提交|轮次|获取)：/.test(line)).join('\n')
+  if (!action || action === message.body) return <div className="rb-body">{message.body}</div>
+  return <div className="rb-body">{action}
+    <details className="rb-source">
+      <summary>查看交接原文</summary>{message.body}
+    </details>
+  </div>
+}
+
+function Round({ messages }: { messages: Message[] }) {
+  const newest = [...messages].reverse()
+  const title = newest.map(m => field(m, '轮次')).find(Boolean)?.replace(/^第\s*\d+\s*轮\s*[：:·]?\s*/, '')
+  const files = new Map<string, Message>()
+  for (const message of messages) {
+    const location = field(message, '获取') || field(message, '文档')
+    if (location) files.set(location, message)
+  }
+  return <>
+    <h3>{title || messages[0].round + ' 交接记录'}</h3>
+    <div className="rb-label">交接产物 · {files.size}</div>
+    {!files.size && <p>本轮未记录独立文档或附件，详见消息。</p>}
+    {[...files].reverse().map(([location, message]) => {
+      const path = field(message, '文档')
+      const sha = field(message, '提交')
+      return <div className="rb-file" key={location}>
+        <FileText size={16}/>
+        <div><strong title={path}>{path.split('/').pop() || '交接材料'}</strong>
+          <small>#{message.seq}　{field(message, '分支')}　<code title={sha}>{sha.slice(0, 10)}</code></small>
+          {!location.startsWith('https://') && <p>{location}</p>}
+        </div>
+        <CopyButton value={location}/>
+      </div>
+    })}
+    <div className="rb-label">交接消息 · {messages.length}　最新在前</div>
+    <div className="rb-timeline">{newest.map((message, index) =>
+      <details key={message.seq} open={index === 0} data-owner={message.sender}>
+        <summary><Badge owner={message.sender}/> <b>#{message.seq}　{message.kind}</b>
+          <span>{field(message, '任务') || message.body.split('\n')[0]}</span>
+        </summary>
+        <MessageBody message={message}/>
+      </details>)}</div>
+  </>
+}
+
+function Detail({ item }: { item: BoardItem }) {
+  const [picked, pick] = useState('')
+  const all = rounds(item)
+  const round = all.includes(picked) ? picked : all.at(-1)
+  const messages = item.messages.filter(m => m.round === round)
+  return <section className="rb-detail">
+    <small>{item.repository}　/　{item.id}</small>
+    <h2>{item.name}</h2>
+    <div className="rb-current" data-owner={item.owner}>
+      <div><Status item={item}/><strong>{item.owner === '待人工' ? item.step : currentStep(item)}</strong></div>
+      {item.inferred && <small>根据最新交接推断，等待本机更新步骤</small>}
+      {item.action && <p>{item.action}</p>}
+      {item.reply && <p>回复方式　{item.reply}</p>}
+      <small>{item.updated ? new Date(item.updated).toLocaleString('zh-CN', { hour12: false }) + ' 交接更新' : '更新时间未知'}</small>
+    </div>
+    <MergeRequests item={item}/>
+    {item.warning && <p role="alert">{item.warning}</p>}
+    <div className="rb-label">交接历程 · {all.length} 轮 / {item.messages.length} 条消息</div>
+    <div className="rb-rounds">{all.map(r =>
+      <button key={r} aria-pressed={r === round} onClick={() => pick(r)}>{r}</button>)}</div>
+    {messages.length > 0 ? <Round key={round} messages={messages}/> : <p>还没有可读取的交接消息。</p>}
+  </section>
+}
+
+export default function RelayBoard() {
+  const [data, setData] = useState<Snapshot>({ items: [], errors: [] })
+  const [updated, setUpdated] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const [selected, select] = useState('')
+  const [filter, setFilter] = useState('全部')
+  const [query, search] = useState('')
+  const refresh = useCallback(async () => {
+    if (pending.current) return
+    pending.current = true
+    setBusy(true)
+    try {
+      setData(await window.restx.relayBoard.snapshot())
+      setUpdated(new Date().toLocaleTimeString('zh-CN', { hour12: false }))
+    } catch {
+      setData(old => ({ ...old, errors: ['刷新失败，当前数据可能已过期。'] }))
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }, [])
+  useEffect(() => {
+    void refresh()
+    const timer = setInterval(refresh, 15000)
+    return () => clearInterval(timer)
+  }, [refresh])
+
+  const matches = data.items.filter(item => [item.name, item.id, item.repository, ...item.mrs.map(m => m.url)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const list = matches.filter(item => matchesFilter(item, filter))
+  const item = list.find(i => i.id === selected) || list[0]
+  return <div className="page rb">
+    <PageHeader title="黄蓝协作" description="本机 Skill 进度与交接归档 · 每 15 秒刷新" actions={
+      <><small>{updated && updated + ' 读取'}</small><button className="button" disabled={busy} onClick={refresh}>
+        <RefreshCw size={14}/>刷新</button></>}/>
+    {data.errors.map(error => <p key={error} role="alert">{error}</p>)}
+    <div className="rb-tools">
+      <label><Search size={15}/><input placeholder="搜索需求、编号或仓库" aria-label="搜索需求" value={query} onChange={e => search(e.target.value)}/></label>
+      {filters.map(f => {
+        const count = matches.filter(i => matchesFilter(i, f)).length
+        return (f !== '待确认' || count || f === filter) ?
+          <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{f} <b>{count}</b></button> : null
+      })}
+    </div>
+    {item ? <div className="rb-layout">
+      <div className="rb-list">{list.map(i => <button key={i.id} aria-pressed={i === item} onClick={() => { select(i.id); document.querySelector('.rb')?.scrollIntoView() }}>
+        <div><Status item={i}/><small>{rounds(i).length} 轮 · {i.messages.length} 条</small></div>
+        <strong>{i.name}</strong>
+        <p>{currentStep(i)}</p>
+        {!!i.mrs.length && <small>{i.mrs.map(m => '!' + m.url.split('/').pop()).join(' · ')}</small>}
+      </button>)}</div>
+      <Detail key={item.id} item={item}/>
+    </div> : <p className="rb-empty">{busy ? '正在读取…' : data.items.length ? '没有匹配的需求' : '未发现本机交接记录，请确认 Skill 已在本机保存需求进度。'}</p>}
+  </div>
+}

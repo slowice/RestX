@@ -1,3 +1,4 @@
+import { relayBoardPreloadFeature } from '../../features/relay-board/preload/api'
 import { atomicCapabilitiesPreloadFeature } from '../../features/atomic-capabilities/preload/api'
 import { cmdWorkbenchPreloadFeature } from '../../features/cmd-workbench/preload/api'
 import { defectManagerPreloadFeature } from '../../features/defect-manager/preload/api'
@@ -10,7 +11,7 @@ import { homePreloadFeature } from '../../features/home/preload/api'
 import { validateFeatureDefinitions, validateUniqueChannels } from '../shared/feature-validation'
 import type { PreloadFeature, PreloadInvoke } from './define-feature'
 
-const registeredFeatures = [atomicCapabilitiesPreloadFeature, cmdWorkbenchPreloadFeature, defectManagerPreloadFeature, homePreloadFeature, aiInspectorPreloadFeature, codeReviewPreloadFeature, knowledgeMapPreloadFeature, mailTemplatePreloadFeature, frequentSkillsPreloadFeature] satisfies readonly PreloadFeature[]
+const registeredFeatures = [relayBoardPreloadFeature, atomicCapabilitiesPreloadFeature, cmdWorkbenchPreloadFeature, defectManagerPreloadFeature, homePreloadFeature, aiInspectorPreloadFeature, codeReviewPreloadFeature, knowledgeMapPreloadFeature, mailTemplatePreloadFeature, frequentSkillsPreloadFeature] satisfies readonly PreloadFeature[]
 
 export const preloadFeatures = validateFeatureDefinitions(registeredFeatures)
 

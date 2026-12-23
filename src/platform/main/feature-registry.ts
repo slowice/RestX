@@ -1,3 +1,4 @@
+import { relayBoardMainFeature } from '../../features/relay-board/main/register'
 import { atomicCapabilitiesMainFeature } from '../../features/atomic-capabilities/main/register'
 import { cmdWorkbenchMainFeature } from '../../features/cmd-workbench/main/register'
 import { defectManagerMainFeature } from '../../features/defect-manager/main/register'
@@ -11,7 +12,7 @@ import { validateFeatureDefinitions, validateUniqueChannels } from '../shared/fe
 import type { MainFeature } from './define-feature'
 import type { IpcHandlerRegistry } from './ipc'
 
-const registeredFeatures = [atomicCapabilitiesMainFeature, cmdWorkbenchMainFeature, defectManagerMainFeature, homeMainFeature, aiInspectorMainFeature, codeReviewMainFeature, knowledgeMapMainFeature, mailTemplateMainFeature, frequentSkillsMainFeature] satisfies readonly MainFeature[]
+const registeredFeatures = [relayBoardMainFeature, atomicCapabilitiesMainFeature, cmdWorkbenchMainFeature, defectManagerMainFeature, homeMainFeature, aiInspectorMainFeature, codeReviewMainFeature, knowledgeMapMainFeature, mailTemplateMainFeature, frequentSkillsMainFeature] satisfies readonly MainFeature[]
 
 export const mainFeatures = validateFeatureDefinitions(registeredFeatures)
 

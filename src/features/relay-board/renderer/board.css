@@ -1,0 +1,69 @@
+.rb .header-actions { display: flex; gap: 12px; align-items: center; }
+.rb { overflow-wrap: anywhere; padding-top: 36px; font-size: 13px; }
+.rb .page-header { margin-bottom: 20px; }
+.rb small, .rb p, .rb-label { color: var(--muted); font-size: 12px; line-height: 1.65; margin: 0; }
+.rb [role=alert] { color: #a44215; margin: 8px 0; }
+.rb button, .rb summary { cursor: pointer; }
+.rb-tools, .rb-tools label, .rb-rounds, .rb-list button div, .rb-current div, .rb-file, .rb-copy, .rb summary {
+  display: flex; align-items: center; gap: 9px;
+}
+.rb-tools, .rb-rounds { flex-wrap: wrap; }
+.rb-tools { margin-bottom: 18px; }
+.rb-tools label { border: 1px solid var(--line); padding: 8px 11px; border-radius: 9px; color: var(--muted); width: 29%; min-width: 185px; }
+.rb-tools input { border: none; outline: none; width: 100%; min-width: 0; }
+.rb-tools label:focus-within { border-color: var(--accent); }
+.rb-tools button, .rb-rounds button, .rb-copy { padding: 7px 10px; border: 0; background: transparent; color: var(--muted); border-radius: 7px; }
+.rb-tools b { margin-left: 4px; }
+.rb button:hover { background: var(--panel-2); }
+.rb-tools [aria-pressed=true], .rb-rounds [aria-pressed=true] { color: #fff; background: #186856; }
+.rb-layout { display: grid; grid-template-columns: 29% minmax(0, 1fr); gap: 20px; align-items: start; }
+.rb-list { position: sticky; top: 16px; max-height: calc(100vh - 40px); overflow: auto; }
+.rb-list button, .rb-detail, .rb-empty { border: 1px solid var(--line); border-radius: 12px; padding: 15px; background: white; }
+.rb-list button { text-align: left; width: 100%; margin-bottom: 10px; color: var(--text); }
+.rb-list button div { justify-content: space-between; flex-wrap: wrap; }
+.rb-list strong { display: block; margin: 10px 0 5px; font-size: 14px; line-height: 1.55; }
+.rb-list [aria-pressed=true] { border-color: #26987e; background: #f4fbf8; box-shadow: inset 3px 0 #26987e; }
+.rb [data-owner] { --ink: #535b68; --wash: #eef0f3; }
+.rb [data-owner="黄区"] { --ink: #875500; --wash: #fff1cb; }
+.rb [data-owner="蓝区"] { --ink: #245eb0; --wash: #e7f0ff; }
+.rb [data-owner="待人工"] { --ink: #b3411d; --wash: #ffe5db; }
+.rb [data-owner="已完成"] { --ink: #096954; --wash: #dff6ec; }
+.rb-badge { flex: none; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; color: var(--ink); background: var(--wash); }
+.rb-detail { padding: 22px; }
+.rb h2 { margin: 5px 0 16px; font-size: 19px; }
+.rb h3 { margin: 17px 0 -6px; font-size: 16px; }
+.rb-current { padding: 13px 15px; border-radius: 9px; background: color-mix(in srgb, var(--wash) 45%, white); }
+.rb-current p { margin-top: 6px; font-size: 13px; color: var(--text); }
+.rb-current small, .rb-file small { display: block; margin-top: 4px; }
+.rb-label { margin: 18px 0 8px; font-weight: 600; }
+.rb-rounds { gap: 0; }
+.rb-rounds button { font: 600 13px monospace; border: 1px solid var(--line); }
+.rb-rounds button + button { margin-left: 14px; position: relative; }
+.rb-rounds button + button:before { content: ""; position: absolute; width: 14px; height: 1px; top: 50%; left: -15px; background: #b6ceca; }
+.rb-file { padding: 10px; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 6px; }
+.rb-file > svg { color: var(--accent-2); flex: none; }
+.rb-copy { flex: none; margin-left: auto; color: #096954; font-size: 12px; }
+.rb-timeline > details { margin-left: 5px; border-left: 2px solid var(--line); padding: 5px 0 12px 16px; position: relative; }
+.rb-timeline > details:before { content: ""; position: absolute; left: -6px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.rb summary b { flex: none; }
+.rb summary span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.rb summary:after { content: '+'; margin-left: auto; }
+.rb-timeline > details[open] > summary:after { content: '−'; }
+.rb-timeline > details[open] summary span:last-child { visibility: hidden; }
+.rb-source { margin-top: 8px; }
+.rb-source summary { font-size: 12px; color: #096954; }
+.rb-body { white-space: pre-wrap; line-height: 1.8; padding: 12px; margin-top: 8px; background: var(--panel-2); border-radius: 9px; }
+@media (max-width: 1080px) {
+  .rb-layout { gap: 12px; }
+  .rb-detail, .rb-list button { padding: 12px; }
+  .rb-tools { gap: 4px; }
+}
+.rb-status { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+.rb [data-owner="待检视"] { --ink: #7334a6; --wash: #f3e9ff; }
+.rb [data-owner="待合入"] { --ink: #3f4bac; --wash: #e9edff; }
+.rb .rb-mr { color: #096954; font-weight: 600; background: transparent; border: none; padding: 0; text-align: left; overflow-wrap: anywhere; }
+.rb .rb-mr:hover { text-decoration: underline; }
+.rb-current + p { margin-top: 8px; }
+.rb-tools button { padding-inline: 7px; }
+.rb-tools label { width: 23%; }
+.rb-tools { gap: 5px; }
