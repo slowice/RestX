@@ -16,8 +16,12 @@ export type MergeRequest = {
   checkedAt: string
 }
 
+export const stageChannel = 'feature:relay-board:set-stage'
+export const stages = ['协作中', '待检视', '待合入', '已完成', '无需合入'] as const
+export type Stage = typeof stages[number]
+
 export type Delivery = {
-  stage: '协作中' | '待检视' | '待合入' | '已完成' | '无需合入'
+  stage: Stage
   mrs: MergeRequest[]
   pending: boolean
 }
@@ -37,6 +41,12 @@ export type Requirement = {
   warning: string
 }
 
-export type BoardItem = Requirement & Delivery
+export type BoardItem = Requirement & Delivery & { automaticStage: Stage; manual: boolean }
 export type Snapshot = { items: BoardItem[]; errors: string[] }
-export type RelayBoardApi = { relayBoard: { snapshot(): Promise<Snapshot>; openMr(url: string): Promise<void> } }
+export type RelayBoardApi = {
+  relayBoard: {
+    snapshot(): Promise<Snapshot>
+    setStage(id: string, stage: Stage | null): Promise<void>
+    openMr(url: string): Promise<void>
+  }
+}

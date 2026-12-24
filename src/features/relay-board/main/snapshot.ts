@@ -1,7 +1,9 @@
-import { lstat, readFile, readdir, realpath } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { mkdir, rename, rm, writeFile, lstat, readFile, readdir, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, join, relative, resolve, sep } from 'node:path'
-import type { BoardItem, Message, Requirement, Snapshot } from '../shared/api'
+import { getRestxStorageLayout } from '../../../platform/main/storage'
+import { stages, type Stage, type BoardItem, type Message, type Requirement, type Snapshot, type Delivery } from '../shared/api'
 import { delivery } from './delivery'
 
 const roots = ['blue-yellow-development-loop', 'blue-yellow', 'relay']
@@ -157,6 +159,37 @@ function combine(previous: Requirement, item: Requirement): Requirement {
   return { ...current, messages, warning: [...warnings].join(' · ') }
 }
 
+const stageDir = () => join(getRestxStorageLayout().config, 'relay-board')
+const stagePath = (id: string) => join(stageDir(), id + '.json')
+const isStage = (value: unknown): value is Stage => stages.some(stage => stage === value)
+
+export async function setStage(id: unknown, stage: unknown) {
+  if (typeof id !== 'string' || !idPattern.test(id) || (stage !== null && !isStage(stage))) {
+    throw new Error('需求编号或状态无效')
+  }
+  const item = (await snapshot()).items.find(row => row.id === id)
+  if (!item || (stage === '已完成' && item.automaticStage !== '已完成')) {
+    throw new Error('需求不存在或尚未核实全部 MR 合入')
+  }
+  const path = stagePath(id)
+  try {
+    if (stage === null) {
+      await rm(path, { force: true })
+      return
+    }
+    await mkdir(stageDir(), { recursive: true, mode: 0o700 })
+    const temp = path + '.' + randomUUID()
+    try {
+      await writeFile(temp, JSON.stringify({ id, stage }), { flag: 'wx', mode: 0o600 })
+      await rename(temp, path)
+    } finally {
+      await rm(temp, { force: true })
+    }
+  } catch {
+    throw new Error('无法保存看板状态')
+  }
+}
+
 export async function snapshot(): Promise<Snapshot> {
   const items = new Map<string, Requirement>()
   const errors: string[] = []
@@ -180,13 +213,22 @@ export async function snapshot(): Promise<Snapshot> {
   const result: BoardItem[] = []
   for (const item of items.values()) {
     const path = join(homedir(), '.codex', 'blue-yellow-development-loop', 'deliveries', item.id + '.json')
+    let auto: Delivery
     try {
-      const data = record(await read(path), item.id)
-      result.push({ ...item, ...delivery(data, item.handoffConfirmed) })
+      auto = delivery(record(await read(path), item.id), item.handoffConfirmed)
     } catch {
       errors.push(item.id + ' 的 MR 记录异常，暂不能判断合入状态')
-      result.push({ ...item, ...delivery({}, item.handoffConfirmed) })
+      auto = delivery({}, item.handoffConfirmed)
     }
+    let override: Stage | undefined
+    try {
+      const saved = record(await read(stagePath(item.id)), item.id)
+      if (saved.id) {
+        if (!isStage(saved.stage)) throw new Error('状态无效')
+        if (saved.stage !== '已完成' || auto.stage === '已完成') override = saved.stage
+      }
+    } catch { errors.push(item.id + ' 手动状态不可读，已按自动状态显示') }
+    result.push({ ...item, ...auto, automaticStage: auto.stage, manual: !!override, stage: override ?? auto.stage })
   }
   const priority = (item: BoardItem) => item.owner === '待人工' ? 0
     : item.stage === '已完成' || item.stage === '无需合入' ? 2 : 1

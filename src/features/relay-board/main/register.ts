@@ -1,13 +1,17 @@
 import { defineMainFeature } from '../../../platform/main/define-feature'
 import { shell } from 'electron'
-import { boardChannel, openMrChannel } from '../shared/api'
+import { boardChannel, openMrChannel, stageChannel } from '../shared/api'
 import { validMrUrl } from './delivery'
-import { snapshot } from './snapshot'
+import { setStage, snapshot } from './snapshot'
 
 export const relayBoardMainFeature = defineMainFeature({
   id: 'relay-board',
-  channels: [boardChannel, openMrChannel],
+  channels: [boardChannel, openMrChannel, stageChannel],
   register({ ipc }) {
+    ipc.handle(stageChannel, (_event, ...args) => {
+      if (args.length !== 2) throw new Error('状态参数无效')
+      return setStage(args[0], args[1])
+    })
     ipc.handle(openMrChannel, async (_event, url, ...extra) => {
       if (extra.length || !validMrUrl(url)) throw new Error('MR 地址无效')
       await shell.openExternal(url)

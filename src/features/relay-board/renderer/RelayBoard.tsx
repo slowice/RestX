@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, ExternalLink, FileText, RefreshCw, Search } from 'lucide-react'
 import { PageHeader } from '../../../platform/renderer/components/PageHeader'
-import type { BoardItem, Message, Requirement, Snapshot } from '../shared/api'
+import { stages, type Stage, type BoardItem, type Message, type Requirement, type Snapshot } from '../shared/api'
 import './board.css'
 
-const filters = ['全部', '待人工', '蓝区', '黄区', '待检视', '待合入', '已完成', '无需合入', '待确认']
+const filters = ['全部', '待人工', '蓝区', '黄区', ...stages, '待确认']
 const matchesFilter = (item: BoardItem, filter: string) =>
   filter === '全部' || item.stage === filter || item.owner === filter
 const mrLabels = { merged: '已合入', closed: '已关闭 · 未合入', open: '待合入', unknown: '未核实' }
 
 function currentStep(item: BoardItem) {
   if (item.owner === '待人工') return item.action || item.step
+  if (item.manual && item.stage !== item.automaticStage) return item.step || item.action || '自动状态 · ' + item.automaticStage
   if (item.stage === '已完成') return '正式 MR 已全部合入'
   if (item.stage === '待合入') {
     if (item.mrs.some(m => m.state === 'closed')) return '存在已关闭但未合入的 MR'
@@ -23,7 +24,8 @@ function currentStep(item: BoardItem) {
 function Status({ item }: { item: BoardItem }) {
   return <span className="rb-status">
     {item.owner !== '无' && <Badge owner={item.owner}/>}
-    {item.stage !== '协作中' && <Badge owner={item.stage}/>}
+    {(item.manual || item.stage !== '协作中') && <Badge owner={item.stage}/>}
+    {item.manual && <small>手动</small>}
   </span>
 }
 
@@ -114,7 +116,9 @@ function Round({ messages }: { messages: Message[] }) {
   </>
 }
 
-function Detail({ item }: { item: BoardItem }) {
+type DetailProps = { item: BoardItem; busy: boolean; change: (stage: Stage | null) => void }
+
+function Detail({ item, busy, change }: DetailProps) {
   const [picked, pick] = useState('')
   const all = rounds(item)
   const round = all.includes(picked) ? picked : all.at(-1)
@@ -122,6 +126,19 @@ function Detail({ item }: { item: BoardItem }) {
   return <section className="rb-detail">
     <small>{item.repository}　/　{item.id}</small>
     <h2>{item.name}</h2>
+    <div className="rb-stage">
+      <label>任务单状态
+        <select value={item.manual ? item.stage : ''} disabled={busy}
+          onChange={event => change(stages.find(s => s === event.target.value) ?? null)}>
+          <option value="">自动 · {item.automaticStage}</option>
+          {stages.map(stage => <option key={stage} disabled={stage === '已完成' && item.automaticStage !== '已完成'}>
+            {stage}
+          </option>)}
+        </select>
+      </label>
+      {item.manual && <button className="rb-copy" disabled={busy} onClick={() => change(null)}>恢复自动 · {item.automaticStage}</button>}
+      <small>手动设置仅影响本机看板。全部必需 MR 合入后才可标为已完成。</small>
+    </div>
     <div className="rb-current" data-owner={item.owner}>
       <div><Status item={item}/><strong>{item.owner === '待人工' ? item.step : currentStep(item)}</strong></div>
       {item.inferred && <small>根据最新交接推断，等待本机更新步骤</small>}
@@ -146,15 +163,22 @@ export default function RelayBoard() {
   const [selected, select] = useState('')
   const [filter, setFilter] = useState('全部')
   const [query, search] = useState('')
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (edit?: { id: string; stage: Stage | null }) => {
     if (pending.current) return
     pending.current = true
     setBusy(true)
     try {
-      setData(await window.restx.relayBoard.snapshot())
+      if (edit) await window.restx.relayBoard.setStage(edit.id, edit.stage)
+      const next = await window.restx.relayBoard.snapshot()
+      setData(next)
+      if (edit) {
+        select(edit.id)
+        const changed = next.items.find(row => row.id === edit.id)
+        if (changed) setFilter(old => matchesFilter(changed, old) ? old : '全部')
+      }
       setUpdated(new Date().toLocaleTimeString('zh-CN', { hour12: false }))
     } catch {
-      setData(old => ({ ...old, errors: ['刷新失败，当前数据可能已过期。'] }))
+      setData(old => ({ ...old, errors: [edit ? '状态更新未确认，请刷新后核对。' : '刷新失败，当前数据可能已过期。'] }))
     } finally {
       pending.current = false
       setBusy(false)
@@ -171,7 +195,7 @@ export default function RelayBoard() {
   const item = list.find(i => i.id === selected) || list[0]
   return <div className="page rb">
     <PageHeader title="黄蓝协作" description="本机 Skill 进度与交接归档 · 每 15 秒刷新" actions={
-      <><small>{updated && updated + ' 读取'}</small><button className="button" disabled={busy} onClick={refresh}>
+      <><small>{updated && updated + ' 读取'}</small><button className="button" disabled={busy} onClick={() => void refresh()}>
         <RefreshCw size={14}/>刷新</button></>}/>
     {data.errors.map(error => <p key={error} role="alert">{error}</p>)}
     <div className="rb-tools">
@@ -189,7 +213,7 @@ export default function RelayBoard() {
         <p>{currentStep(i)}</p>
         {!!i.mrs.length && <small>{i.mrs.map(m => '!' + m.url.split('/').pop()).join(' · ')}</small>}
       </button>)}</div>
-      <Detail key={item.id} item={item}/>
+      <Detail key={item.id} item={item} busy={busy} change={stage => void refresh({ id: item.id, stage })}/>
     </div> : <p className="rb-empty">{busy ? '正在读取…' : data.items.length ? '没有匹配的需求' : '未发现本机交接记录，请确认 Skill 已在本机保存需求进度。'}</p>}
   </div>
 }

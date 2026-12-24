@@ -67,3 +67,12 @@
 .rb-tools button { padding-inline: 7px; }
 .rb-tools label { width: 23%; }
 .rb-tools { gap: 5px; }
+
+.rb-stage, .rb-stage label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rb-stage { margin-bottom: 14px; row-gap: 5px; }
+.rb-stage label { font-weight: 600; }
+.rb-stage select { padding: 6px 10px; font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 7px; background: white; cursor: pointer; }
+.rb-stage select:focus-visible { outline: 2px solid var(--accent); }
+.rb-stage small { flex-basis: 100%; }
+.rb-current > div { flex-wrap: wrap; }
+.rb-status small { margin: 0; align-self: center; }
