@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Copy, ExternalLink, FileText, RefreshCw, Search } from 'lucide-react'
+import { MessagesSquare, Check, Copy, ExternalLink, FileText, RefreshCw, Search } from 'lucide-react'
 import { PageHeader } from '../../../platform/renderer/components/PageHeader'
 import { stages, type Stage, type BoardItem, type Message, type Requirement, type Snapshot } from '../shared/api'
 import './board.css'
@@ -57,7 +57,7 @@ function Badge({ owner }: { owner: string }) {
   return <span className="rb-badge" data-owner={owner}>{owner}</span>
 }
 
-function CopyButton({ value }: { value: string }) {
+function CopyButton({ value, label = '复制地址' }: { value: string; label?: string }) {
   const [status, setStatus] = useState('')
   async function copy() {
     try {
@@ -67,7 +67,7 @@ function CopyButton({ value }: { value: string }) {
     setTimeout(() => setStatus(''), 1600)
   }
   return <button className="rb-copy" onClick={copy} title={value}>
-    {status === '已复制' ? <Check size={13}/> : <Copy size={13}/>}{status || '复制地址'}
+    {status === '已复制' ? <Check size={13}/> : <Copy size={13}/>}{status || label}
   </button>
 }
 
@@ -116,16 +116,53 @@ function Round({ messages }: { messages: Message[] }) {
   </>
 }
 
-type DetailProps = { item: BoardItem; busy: boolean; change: (stage: Stage | null) => void }
+const shortId = (id: string) => '[' + id.slice(4, 9) + ']'
+const taskName = (item: BoardItem) => item.name.replace(/^(?:\[[\da-f]{5}\]|#[\da-f]{5})\s+/i, '')
+const taskTitle = (item: BoardItem) => shortId(item.id) + ' ' + taskName(item)
 
-function Detail({ item, busy, change }: DetailProps) {
+function Sessions({ item, related, jump }: Pick<DetailProps, 'item' | 'related' | 'jump'>) {
+  const [error, setError] = useState(false)
+  const [current, ...history] = item.threads
+  if (!current) return <div className="rb-session rb-session-label"><small>未关联本机会话 · 使用需求流水线接手后自动关联</small>
+    <CopyButton value={taskTitle(item)} label="复制统一标题"/></div>
+  function row(thread: typeof current) {
+    return <div className="rb-thread" key={thread.id}>
+      <MessagesSquare size={16}/>
+      <span title={thread.id}>{thread.title}</span>
+      <button className="rb-mr" onClick={async () => {
+        setError(false)
+        try { await window.restx.relayBoard.openThread(item.id, thread.id) }
+        catch { setError(true) }
+      }}>打开会话 <ExternalLink size={12}/></button>
+      <CopyButton value={thread.id} label="复制 ID"/>
+    </div>
+  }
+  return <div className="rb-session">
+    <div className="rb-session-label"><small>本机 Codex 会话</small>
+      {current.title !== taskTitle(item) && <CopyButton value={taskTitle(item)} label="复制统一标题"/>}
+    </div>
+    {row(current)}
+    {!!related.length && <div className="rb-related">共用会话
+      {related.map(r => <button className="rb-mr" key={r.id} onClick={() => jump(r.id)}>
+        {taskTitle(r)}
+      </button>)}
+    </div>}
+    {!!history.length && <details><summary>历史会话 · {history.length}</summary>{history.map(row)}</details>}
+    {error && <p role="alert">打开失败，请核对本机 Codex 和会话关联。</p>}
+  </div>
+}
+
+type DetailProps = { related: BoardItem[]; jump: (id: string) => void; item: BoardItem; busy: boolean; change: (stage: Stage | null) => void }
+
+function Detail({ item, busy, change, related, jump }: DetailProps) {
   const [picked, pick] = useState('')
   const all = rounds(item)
   const round = all.includes(picked) ? picked : all.at(-1)
   const messages = item.messages.filter(m => m.round === round)
   return <section className="rb-detail">
     <small>{item.repository}　/　{item.id}</small>
-    <h2>{item.name}</h2>
+    <h2><span className="rb-code">{shortId(item.id)}</span> {taskName(item)}</h2>
+    <Sessions item={item} related={related} jump={jump}/>
     <div className="rb-stage">
       <label>任务单状态
         <select value={item.manual ? item.stage : ''} disabled={busy}
@@ -170,6 +207,10 @@ export default function RelayBoard() {
     try {
       if (edit) await window.restx.relayBoard.setStage(edit.id, edit.stage)
       const next = await window.restx.relayBoard.snapshot()
+      if (next.items.some(row => !Array.isArray(row.threads))) {
+        next.errors.push('请重启 RestX 以加载本机会话关联。')
+        next.items = next.items.map(row => ({ ...row, threads: row.threads ?? [] }))
+      }
       setData(next)
       if (edit) {
         select(edit.id)
@@ -190,7 +231,7 @@ export default function RelayBoard() {
     return () => clearInterval(timer)
   }, [refresh])
 
-  const matches = data.items.filter(item => [item.name, item.id, item.repository, ...item.mrs.map(m => m.url)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+  const matches = data.items.filter(item => [taskTitle(item), item.id, '#' + item.id.slice(4, 9), ...item.threads.flatMap(t => [t.title, t.id]), item.repository, ...item.mrs.map(m => m.url)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
   const list = matches.filter(item => matchesFilter(item, filter))
   const item = list.find(i => i.id === selected) || list[0]
   return <div className="page rb">
@@ -199,7 +240,7 @@ export default function RelayBoard() {
         <RefreshCw size={14}/>刷新</button></>}/>
     {data.errors.map(error => <p key={error} role="alert">{error}</p>)}
     <div className="rb-tools">
-      <label><Search size={15}/><input placeholder="搜索需求、编号或仓库" aria-label="搜索需求" value={query} onChange={e => search(e.target.value)}/></label>
+      <label><Search size={15}/><input placeholder="搜索需求、编号或会话" aria-label="搜索需求" value={query} onChange={e => search(e.target.value)}/></label>
       {filters.map(f => {
         const count = matches.filter(i => matchesFilter(i, f)).length
         return (f !== '待确认' || count || f === filter) ?
@@ -209,11 +250,13 @@ export default function RelayBoard() {
     {item ? <div className="rb-layout">
       <div className="rb-list">{list.map(i => <button key={i.id} aria-pressed={i === item} onClick={() => { select(i.id); document.querySelector('.rb')?.scrollIntoView() }}>
         <div><Status item={i}/><small>{rounds(i).length} 轮 · {i.messages.length} 条</small></div>
-        <strong>{i.name}</strong>
+        <strong><span className="rb-code">{shortId(i.id)}</span> {taskName(i)}</strong>
+        <small className="rb-chat"><MessagesSquare size={13}/>{i.threads[0]?.title || '未关联本机会话'}</small>
         <p>{currentStep(i)}</p>
         {!!i.mrs.length && <small>{i.mrs.map(m => '!' + m.url.split('/').pop()).join(' · ')}</small>}
       </button>)}</div>
-      <Detail key={item.id} item={item} busy={busy} change={stage => void refresh({ id: item.id, stage })}/>
+      <Detail related={data.items.filter(other => other.id !== item.id && item.threads.length > 0 && other.threads[0]?.id === item.threads[0].id)}
+        jump={id => { search(''); setFilter('全部'); select(id) }} key={item.id} item={item} busy={busy} change={stage => void refresh({ id: item.id, stage })}/>
     </div> : <p className="rb-empty">{busy ? '正在读取…' : data.items.length ? '没有匹配的需求' : '未发现本机交接记录，请确认 Skill 已在本机保存需求进度。'}</p>}
   </div>
 }

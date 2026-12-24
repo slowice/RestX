@@ -76,3 +76,12 @@
 .rb-stage small { flex-basis: 100%; }
 .rb-current > div { flex-wrap: wrap; }
 .rb-status small { margin: 0; align-self: center; }
+.rb-code { font: 600 .9em monospace; color: #146958; }
+.rb .rb-session { background: #f1f7f5; border-radius: 10px; padding: 10px 14px; margin: 0 0 15px; }
+.rb-thread, .rb-related, .rb-chat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rb-thread span { flex: 1 1 160px; font-weight: 600; }
+.rb-thread svg, .rb-chat svg { flex-shrink: 0; color: #146958; vertical-align: middle; }
+.rb-related { padding-top: 8px; margin-top: 5px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.rb .rb-chat { color: #146958; margin: 4px 0; flex-wrap: nowrap; }
+.rb-session details { margin-top: 6px; }
+.rb-session-label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }

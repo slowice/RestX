@@ -190,6 +190,21 @@ export async function setStage(id: unknown, stage: unknown) {
   }
 }
 
+async function localTitles() {
+  const titles = new Map<string, string>()
+  try {
+    const index = await read(join(homedir(), '.codex', 'session_index.jsonl'))
+    for (const line of index.split('\n')) {
+      if (!line) continue
+      try {
+        const entry = JSON.parse(line)
+        if (text(entry.thread_name)) titles.set(entry.id, text(entry.thread_name))
+      } catch { /* Ignore a partial index line while Codex is writing. */ }
+    }
+  } catch { /* Thread links work without the optional local title index. */ }
+  return titles
+}
+
 export async function snapshot(): Promise<Snapshot> {
   const items = new Map<string, Requirement>()
   const errors: string[] = []
@@ -210,6 +225,7 @@ export async function snapshot(): Promise<Snapshot> {
       }
     } catch { errors.push(root + ' 目录读取失败') }
   }
+  const titles = await localTitles()
   const result: BoardItem[] = []
   for (const item of items.values()) {
     const path = join(homedir(), '.codex', 'blue-yellow-development-loop', 'deliveries', item.id + '.json')
@@ -228,7 +244,19 @@ export async function snapshot(): Promise<Snapshot> {
         if (saved.stage !== '已完成' || auto.stage === '已完成') override = saved.stage
       }
     } catch { errors.push(item.id + ' 手动状态不可读，已按自动状态显示') }
-    result.push({ ...item, ...auto, automaticStage: auto.stage, manual: !!override, stage: override ?? auto.stage })
+    let threads: BoardItem['threads'] = []
+    try {
+      const file = join(homedir(), '.codex', 'blue-yellow-development-loop', 'sessions', item.id + '.json')
+      const data = record(await read(file), item.id)
+      if (data.id) {
+        if (!Array.isArray(data.threads)) throw new Error()
+        threads = data.threads.map(id => {
+          if (typeof id !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) throw new Error()
+          return { id, title: titles.get(id) || '会话 ' + id.slice(-8) }
+        })
+      }
+    } catch { errors.push(item.id + ' 本机会话关联不可读') }
+    result.push({ ...item, threads, ...auto, automaticStage: auto.stage, manual: !!override, stage: override ?? auto.stage })
   }
   const priority = (item: BoardItem) => item.owner === '待人工' ? 0
     : item.stage === '已完成' || item.stage === '无需合入' ? 2 : 1

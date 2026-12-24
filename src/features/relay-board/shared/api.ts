@@ -1,3 +1,5 @@
+export const threadChannel = 'feature:relay-board:open-thread'
+export type LocalThread = { id: string; title: string }
 export const boardChannel = 'feature:relay-board:snapshot'
 export const openMrChannel = 'feature:relay-board:open-mr'
 
@@ -41,12 +43,13 @@ export type Requirement = {
   warning: string
 }
 
-export type BoardItem = Requirement & Delivery & { automaticStage: Stage; manual: boolean }
+export type BoardItem = Requirement & Delivery & { threads: LocalThread[]; automaticStage: Stage; manual: boolean }
 export type Snapshot = { items: BoardItem[]; errors: string[] }
 export type RelayBoardApi = {
   relayBoard: {
     snapshot(): Promise<Snapshot>
     setStage(id: string, stage: Stage | null): Promise<void>
+    openThread(id: string, thread: string): Promise<void>
     openMr(url: string): Promise<void>
   }
 }
