@@ -1,3 +1,5 @@
+import { matrixResources, runMatrix } from './matrix'
+import { isMatrixId } from '../shared/matrix'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getRestxStorageLayout } from '../../../platform/main/storage'
@@ -52,11 +54,13 @@ export const atomicCapabilitiesMainFeature = defineMainFeature({
   requires: ['code-review.main'],
   channels: Object.values(channels),
   register({ ipc }) {
+    ipc.handle(channels.matrix, (_, id, input) => runMatrix(id, input))
     ipc.handle(channels.gitCode, (_, value) => gitCode(parseGitCode(value)))
     ipc.handle(channels.preview, (event, value) => previewCommit(event.sender.id, parseGitHub(value)))
     ipc.handle(channels.cherryPick, (event, id) => cherryPick(event.sender.id, id))
     ipc.handle(channels.resources, async (_, id) => {
       if (typeof id !== 'string' || !Object.hasOwn(atomicCapabilities, id)) throw new Error('能力 ID 无效。')
+      if (isMatrixId(id)) return matrixResources(id)
       const config = join(getRestxStorageLayout().config, 'atomic-resources.json')
       try {
         const source = JSON.parse(await readFile(config, 'utf8'))[id] ?? {}

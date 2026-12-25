@@ -51,3 +51,32 @@ const result = await atomicCapabilities['text.trim'].run('  RestX  ')
 ```
 
 调用方负责处理错误和业务状态。不要直接导入能力的实现文件。
+
+## Matrix 测试资源
+
+三个入口复用 MatrixAssistant 测试仓库里的脚本，无需将脚本、登录信息或客户端打进 RestX。
+
+| 能力 | 单独执行 | 复用已启动客户端 |
+| --- | --- | --- |
+| matrix.start | start-client-session.cjs，登录并确认豆包空会话 | 不适用 |
+| matrix.hello | run-client-tests.cjs --scenario hello | test-client-conversations.cjs |
+| matrix.sdd | run-client-tests.cjs --scenario sdd | test-client-sdd.cjs |
+
+按当前机器修改 ~/.restx/config/atomic-resources.json，保留已有能力配置。示例为已构建的 Electron 开发版。安装版将 exe 指向客户端可执行文件并去掉 app。project 是含 scripts 的根目录。Node.js 可从 PATH 解析，或用 node 字段指定绝对路径。Playwright 可来自脚本仓、应用目录或 modules 指定的 node_modules。
+
+```json
+{
+  "matrix.start": {
+    "project": "C:/workspace/MatrixAssistant",
+    "exe": "C:/workspace/MatrixAssistant/node_modules/electron/dist/electron.exe",
+    "app": "C:/workspace/MatrixAssistant",
+    "profile": "C:/test/matrix-profile"
+  }
+}
+```
+
+matrix.hello 和 matrix.sdd 默认继承 matrix.start，也可按同名字段单独覆盖。只配置可信客户端和脚本。profile 是可选的 Electron 用户目录，不隔离工作流和服务端账号。默认等待本人登录。需要原脚本的登录能力时，credentials 只填写受保护的本机凭据文件路径，不在配置或页面填写密码。
+
+启动后执行会通过组合入口复用第一位员工的空会话。若要连续执行两个场景，先运行 matrix.start，再分别选择复用。只有本次 RestX 进程通过 matrix.start 记录的客户端可复用。独立尝试前请退出占用相同配置的客户端。
+
+「你好」默认每人等待 120 秒。SDD 默认每阶段等待 300 秒，按原脚本安装三阶段问候卡工作流，使用客户端已配置的工作区。报告和日志按运行目录保留在 ~/.restx/logs/atomic-capabilities 下，SDD 还会在报告旁保留两位员工的产物。切换页面不会终止已确认的脚本。

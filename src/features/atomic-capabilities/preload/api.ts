@@ -6,6 +6,7 @@ export const atomicCapabilitiesPreloadFeature = definePreloadFeature({
   channels: Object.values(channels),
   createApi(invoke): AtomicCapabilitiesApi {
     return { atomic: {
+      matrix: (id, input) => invoke(channels.matrix, id, input),
       gitCode: input => invoke(channels.gitCode, input),
       preview: input => invoke(channels.preview, input),
       cherryPick: id => invoke(channels.cherryPick, id),

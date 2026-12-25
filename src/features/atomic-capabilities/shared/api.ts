@@ -1,3 +1,4 @@
+import type { MatrixId, MatrixInput, MatrixResult } from './matrix'
 import type { Json } from './define'
 
 export type GitCodeInput = { repository: string } & (
@@ -19,6 +20,7 @@ export type CommitPreview = {
 
 export type AtomicCapabilitiesApi = {
   atomic: {
+    matrix(id: MatrixId, input: MatrixInput): Promise<MatrixResult>
     gitCode(input: GitCodeInput): Promise<Json>
     preview(input: GitHubInput): Promise<CommitPreview>
     cherryPick(previewId: string): Promise<{ branch: string; commit: string } | null>
@@ -30,6 +32,7 @@ export type AtomicCapabilitiesApi = {
 }
 
 export const channels = {
+  matrix: 'feature:atomic-capabilities:matrix-run',
   localRepository: 'feature:atomic-capabilities:local-repository',
   mrBranches: 'feature:atomic-capabilities:mr-branches',
   resources: 'feature:atomic-capabilities:resources',

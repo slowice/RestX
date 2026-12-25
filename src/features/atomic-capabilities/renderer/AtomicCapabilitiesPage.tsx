@@ -1,3 +1,5 @@
+import { isMatrixId } from '../shared/matrix'
+import { MatrixPanel } from './MatrixPanel'
 import { useEffect, useState } from 'react'
 import { Atom, Play, Search } from 'lucide-react'
 import { PageHeader } from '../../../platform/renderer/components/PageHeader'
@@ -85,6 +87,7 @@ function CapabilityDetail({ id, item }: { id: string; item: AtomicCapability }) 
       {error && <p role="alert">{error}</p>}
       {!defaults ? <p>正在加载测试资源…</p> : id === 'github.commit'
         ? <CommitPanel defaults={defaults} />
+        : isMatrixId(id) ? <MatrixPanel id={id} defaults={defaults} />
         : <Runner id={id} item={item} defaults={defaults} />}
     </article>
   )
